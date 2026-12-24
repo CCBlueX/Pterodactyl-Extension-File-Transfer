@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Button, Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle, NamedIcon, Table, TitledGreyBox } from '@pterodactyl/sdk';
+import { Button, Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle, NamedIcon, Table, TitledGreyBox, Tooltip } from '@pterodactyl/sdk';
 import type { Transfer } from '../api';
-import { describe, formatBytes, formatDuration } from '../lib/format';
+import { describe, formatBytes, formatDuration, plural } from '../lib/format';
 import { StatusPill } from './Pill';
 import TransferDialog from './TransferDialog';
 
@@ -43,15 +43,31 @@ export default function HistoryBox({ history, current }: { history: Transfer[]; 
                         id: 'files',
                         label: 'Files',
                         cell: (transfer) => (
-                            <span className='xfer:whitespace-nowrap'>
-                                {transfer.files.ok.toLocaleString()} copied
-                                {transfer.files.failed > 0 && <span className='xfer:text-destructive'>, {transfer.files.failed.toLocaleString()} failed</span>}
-                                {transfer.files.skipped > 0 && `, ${transfer.files.skipped.toLocaleString()} skipped`}
-                            </span>
+                            <Tooltip
+                                disabled={transfer.files.total === 0}
+                                content={`${transfer.files.ok.toLocaleString()} copied, ${transfer.files.failed.toLocaleString()} failed, ${transfer.files.skipped.toLocaleString()} skipped of ${plural(transfer.files.total, 'scanned file')}.`}
+                            >
+                                <span className='xfer:whitespace-nowrap'>
+                                    {transfer.files.ok.toLocaleString()} copied
+                                    {transfer.files.failed > 0 && <span className='xfer:text-destructive'>, {transfer.files.failed.toLocaleString()} failed</span>}
+                                    {transfer.files.skipped > 0 && `, ${transfer.files.skipped.toLocaleString()} skipped`}
+                                </span>
+                            </Tooltip>
                         ),
                     },
-                    { id: 'size', label: 'Data', cell: (transfer) => formatBytes(transfer.bytes.done) },
-                    { id: 'time', label: 'Took', cell: (transfer) => formatDuration(transfer.elapsed) },
+                    {
+                        id: 'size',
+                        label: 'Transferred',
+                        cell: (transfer) => (
+                            <Tooltip
+                                disabled={transfer.bytes.total === 0 || transfer.bytes.done === transfer.bytes.total}
+                                content={`${formatBytes(transfer.bytes.done)} transferred of ${formatBytes(transfer.bytes.total)} scanned.`}
+                            >
+                                <span className='xfer:whitespace-nowrap'>{formatBytes(transfer.bytes.done)}</span>
+                            </Tooltip>
+                        ),
+                    },
+                    { id: 'time', label: 'Duration', cell: (transfer) => <span className='xfer:whitespace-nowrap'>{formatDuration(transfer.elapsed)}</span> },
                     {
                         id: 'details',
                         label: '',

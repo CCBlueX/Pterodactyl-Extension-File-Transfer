@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
     ServerContentBlock,
+    ServerError,
     Spinner,
     httpErrorToHuman,
     invalidateServerData,
@@ -65,20 +66,28 @@ export default function TransferScreen({ data }: ScreenComponentProps) {
 
     const cancelling = useMutation({
         mutationFn: (transfer: Transfer) => cancelTransfer(identifier, transfer.id),
-        onSuccess: (transfer) => queryClient.setQueryData<Overview>(keys.overview(identifier), (old) => (old ? { ...old, active: transfer } : old)),
+        onSuccess: (transfer) => {
+            void queryClient.cancelQueries({ queryKey: keys.overview(identifier) });
+            queryClient.setQueryData<Overview>(keys.overview(identifier), (old) => (old ? { ...old, active: transfer } : old));
+        },
         onError: (error) => toast.error(httpErrorToHuman(error)),
     });
 
     const started = (transfer: Transfer) => {
+        void queryClient.cancelQueries({ queryKey: keys.overview(identifier) });
         queryClient.setQueryData<Overview>(keys.overview(identifier), (old) => (old ? { ...old, active: transfer } : old));
         void queryClient.invalidateQueries({ queryKey: keys.overview(identifier) });
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo?.({ top: 0, behavior: 'smooth' });
     };
 
     if (!overview.data) {
+        if (overview.isError) {
+            return <ServerError title='Could not load transfers' message={httpErrorToHuman(overview.error)} onRetry={() => void overview.refetch()} />;
+        }
+
         return (
             <ServerContentBlock title='Transfer'>
-                {overview.isError ? <p className='xfer:text-sm xfer:text-destructive'>{httpErrorToHuman(overview.error)}</p> : <Spinner size='large' centered />}
+                <Spinner size='large' centered />
             </ServerContentBlock>
         );
     }

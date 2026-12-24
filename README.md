@@ -34,7 +34,7 @@ Move a server from another host over SFTP or FTP, back files up to your own stor
 | Allowed protocols | SFTP, FTP, FTPS | Which remote servers users can connect to. |
 | Largest file for imports and exports | 100 MiB | Bigger files are skipped. |
 | Largest file for copies between servers | 50 MiB | Bigger files are skipped; move those with a backup. |
-| Connection timeout | 10 seconds | How long to wait for a remote server. |
+| Connection timeout | 30 seconds | How long to wait for a remote server. |
 | Allow private and local hosts | Off | Lets users connect to private networks and localhost. |
 
 Subusers get a **File Transfer** group in the server's **Users** tab: import, export and copy. Each also needs the matching file permissions.

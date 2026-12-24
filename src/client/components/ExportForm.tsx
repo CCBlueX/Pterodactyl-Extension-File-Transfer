@@ -68,8 +68,8 @@ export default function ExportForm({ overview, connection, connected, onConnecti
                         <Switch checked={overwrite} onChange={setOverwrite} label='Overwrite existing files' description='Otherwise files that already exist on the remote server are skipped.' />
                         <div className='xfer:flex xfer:flex-wrap xfer:items-center xfer:justify-between xfer:gap-3'>
                             <p className='xfer:text-xs xfer:text-muted-foreground'>
-                                {selected.length > 0 ? `${plural(selected.length, 'item')} from ${folder}` : `Nothing ticked: the whole folder ${folder} is exported`}. Files over{' '}
-                                {formatBytes(overview.limits.remote)} are skipped.
+                                {selected.length > 0 ? `${plural(selected.length, 'item')} from ${folder}` : `Nothing ticked: the whole folder ${folder} is exported`}.{' '}
+                                {archive ? `Archives over ${formatBytes(overview.limits.remote)} cannot be exported.` : `Files over ${formatBytes(overview.limits.remote)} are skipped.`}
                             </p>
                             <Button disabled={!connected || busy} isLoading={start.isPending} onClick={() => start.mutate()}>
                                 {archive && start.isPending ? 'Creating archive...' : 'Start export'}

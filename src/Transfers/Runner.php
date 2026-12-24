@@ -60,6 +60,12 @@ final readonly class Runner
                 $transfer->refresh();
             }
 
+            if ($transfer->status === 'cancelling') {
+                $this->end($transfer, 'cancelled');
+
+                return null;
+            }
+
             $this->checkServers($transfer);
 
             while (($budget->fresh() || ! $budget->exhausted()) && $cursor->step !== 'cleanup' && $cursor->step !== 'done') {

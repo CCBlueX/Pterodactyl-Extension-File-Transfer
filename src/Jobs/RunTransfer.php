@@ -36,7 +36,11 @@ final class RunTransfer implements ShouldQueue
     {
         $transfer->forceFill(['chain' => Str::random(16), 'heartbeat_at' => now()])->save();
 
-        self::dispatch($transfer->id, (string) $transfer->chain)->delay(now()->addSeconds($delay));
+        $pending = self::dispatch($transfer->id, (string) $transfer->chain);
+
+        if ($delay > 0) {
+            $pending->delay(now()->addSeconds($delay));
+        }
     }
 
     public function handle(Runner $runner): void

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Button, Checkbox, Input, Label, Select, TextArea, TitledGreyBox, httpErrorToHuman, toast, useCurrentServerRequired } from '@pterodactyl/sdk';
 import { testConnection, type Connection } from '../api';
@@ -18,17 +18,43 @@ interface Props {
 
 export const emptyConnection = (protocol = 'sftp'): Connection => ({ protocol, host: '', port: null, username: '', password: '', private_key: '', passphrase: '', insecure: false });
 
+function sameConnection(a: Connection, b: Connection): boolean {
+    return (
+        a.protocol === b.protocol &&
+        a.host === b.host &&
+        a.port === b.port &&
+        a.username === b.username &&
+        a.password === b.password &&
+        a.private_key === b.private_key &&
+        a.passphrase === b.passphrase &&
+        a.insecure === b.insecure
+    );
+}
+
 /** Login details for the remote server. They are only kept in this page and while a transfer runs. */
 export default function ConnectionBox({ protocols, value, connected, onChange, onConnected }: Props) {
     const { identifier } = useCurrentServerRequired().attributes;
-    const [useKey, setUseKey] = useState(false);
+    const [useKey, setUseKey] = useState(() => value.private_key !== '');
+    const latest = useRef(value);
+    latest.current = value;
     const set = (changes: Partial<Connection>) => onChange({ ...value, ...changes, fingerprint: null });
     const sftp = value.protocol === 'sftp';
 
     const test = useMutation({
-        mutationFn: () => testConnection(identifier, value),
-        onSuccess: (result) => (onConnected(result), toast.success('Connected.')),
-        onError: (error) => toast.error(httpErrorToHuman(error)),
+        mutationFn: (tested: Connection) => testConnection(identifier, tested),
+        onSuccess: (result, tested) => {
+            if (!sameConnection(latest.current, tested)) {
+                return;
+            }
+
+            onConnected(result);
+            toast.success('Connected.');
+        },
+        onError: (error, tested) => {
+            if (sameConnection(latest.current, tested)) {
+                toast.error(httpErrorToHuman(error));
+            }
+        },
     });
 
     return (
@@ -106,7 +132,7 @@ export default function ConnectionBox({ protocols, value, connected, onChange, o
                         )}
                         {connected?.fingerprint && <span className='xfer:mt-1 xfer:block xfer:break-all xfer:font-mono'>Host key {connected.fingerprint}</span>}
                     </p>
-                    <Button size='small' isLoading={test.isPending} disabled={value.host === '' || value.username === ''} onClick={() => test.mutate()}>
+                    <Button size='small' isLoading={test.isPending} disabled={value.host === '' || value.username === ''} onClick={() => test.mutate(value)}>
                         Test connection
                     </Button>
                 </div>

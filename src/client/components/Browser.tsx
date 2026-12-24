@@ -56,7 +56,7 @@ export default function Browser({ path, entries, loading, error, onOpen, selecte
                             </span>
                         ),
                     },
-                    { id: 'size', label: 'Size', cell: (entry: Entry) => (entry.directory ? '–' : formatBytes(entry.size)) },
+                    { id: 'size', label: 'Size', cell: (entry: Entry) => (entry.directory || entry.link ? '–' : formatBytes(entry.size)) },
                 ]}
             />
         </div>

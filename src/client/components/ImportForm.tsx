@@ -32,10 +32,11 @@ export default function ImportForm({ overview, connection, connected, onConnecti
     const [filters, setFilters] = useState(noFilters);
     const running = wipe && state !== undefined && state !== 'offline' && state !== 'stopped';
 
+    const targetFolder = target.trim() || '/';
     const open = (next: string) => (setPath(next), setSelected([]));
     const start = useMutation({
         mutationFn: (confirm?: string) =>
-            startImport(identifier, { ...connection, fingerprint: connected?.fingerprint, root: path, selection: selected, target, overwrite, wipe, archive: wipe && archive, confirm, ...filterInput(filters) }),
+            startImport(identifier, { ...connection, fingerprint: connected?.fingerprint, root: path, selection: selected, target: targetFolder, overwrite, wipe, archive: wipe && archive, confirm, ...filterInput(filters) }),
         onSuccess: (transfer) => (setConfirming(false), toast.success('The import started.'), onStarted(transfer)),
         onError: (error) => toast.error(httpErrorToHuman(error)),
     });
@@ -81,7 +82,7 @@ export default function ImportForm({ overview, connection, connected, onConnecti
                     </div>
                 </TitledGreyBox>
             </div>
-            <WipeDialog open={confirming} serverName={name} folder={target} archive={wipe && archive} pending={start.isPending} onClose={() => setConfirming(false)} onConfirmed={(confirm) => start.mutate(confirm)} />
+            <WipeDialog open={confirming} serverName={name} folder={targetFolder} archive={wipe && archive} pending={start.isPending} onClose={() => setConfirming(false)} onConfirmed={(confirm) => start.mutate(confirm)} />
         </div>
     );
 }

@@ -19,7 +19,7 @@ type Direction = 'in' | 'out';
 
 export default function CopyForm({ overview, initialFolder, initialFiles, busy, onStarted }: Props) {
     const { identifier } = useCurrentServerRequired().attributes;
-    const [direction, setDirection] = useState<Direction>(overview.can.write ? 'in' : 'out');
+    const [direction, setDirection] = useState<Direction>(initialFiles.length > 0 && overview.can.read ? 'out' : overview.can.write ? 'in' : 'out');
     const [search, setSearch] = useState('');
     const [other, setOther] = useState<ServerOption | null>(null);
     const [folder, setFolder] = useState(direction === 'out' ? initialFolder : '/');
@@ -32,10 +32,11 @@ export default function CopyForm({ overview, initialFolder, initialFiles, busy, 
     const options = [...(other ? [other] : []), ...(servers.data ?? []).filter((server) => server.identifier !== other?.identifier)];
     const source = direction === 'in' ? other?.identifier : identifier;
     const targetServer = direction === 'in' ? identifier : other?.identifier;
+    const targetFolder = target.trim() || '/';
 
     const turn = (next: Direction) => (setDirection(next), setOther(null), setFolder('/'), setSelected([]), setTarget('/'));
     const start = useMutation({
-        mutationFn: () => startCopy(identifier, { direction, server: other!.identifier, root: folder, selection: selected, target, overwrite, ...filterInput(filters) }),
+        mutationFn: () => startCopy(identifier, { direction, server: other!.identifier, root: folder, selection: selected, target: targetFolder, overwrite, ...filterInput(filters) }),
         onSuccess: (transfer) => (toast.success('The copy started.'), onStarted(transfer)),
         onError: (error) => toast.error(httpErrorToHuman(error)),
     });
@@ -63,7 +64,15 @@ export default function CopyForm({ overview, initialFolder, initialFiles, busy, 
                                 searchPlaceholder='Search servers'
                                 emptyMessage={servers.isFetching ? 'Loading...' : 'No servers you can use.'}
                                 onSearchChange={setSearch}
-                                onChange={(value) => (setOther(options.find((server) => server.identifier === value) ?? null), direction === 'in' && (setFolder('/'), setSelected([])))}
+                                onChange={(value) => {
+                                    setOther(options.find((server) => server.identifier === value) ?? null);
+                                    if (direction === 'in') {
+                                        setFolder('/');
+                                        setSelected([]);
+                                    } else {
+                                        setTarget('/');
+                                    }
+                                }}
                                 options={options.map((server) => ({ value: server.identifier, label: `${server.name} (${server.node})`, textLabel: server.name }))}
                             />
                         </div>

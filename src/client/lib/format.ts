@@ -2,7 +2,7 @@ import type { Transfer } from '../api';
 
 export function formatBytes(bytes: number): string {
     const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB'];
-    let value = bytes;
+    let value = Number.isFinite(bytes) && bytes > 0 ? bytes : 0;
     let unit = 0;
 
     while (value >= 1024 && unit < units.length - 1) {
@@ -14,10 +14,12 @@ export function formatBytes(bytes: number): string {
 }
 
 export function formatDuration(seconds: number): string {
-    if (seconds < 60) return `${seconds}s`;
-    if (seconds < 3600) return `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+    const total = Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0;
 
-    return `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`;
+    if (total < 60) return `${total}s`;
+    if (total < 3600) return `${Math.floor(total / 60)}m ${total % 60}s`;
+
+    return `${Math.floor(total / 3600)}h ${Math.floor((total % 3600) / 60)}m`;
 }
 
 export function joinPath(folder: string, name: string): string {
@@ -31,7 +33,9 @@ export function parentPath(path: string): string {
 }
 
 export function plural(count: number, word: string): string {
-    return `${count.toLocaleString()} ${word}${count === 1 ? '' : 's'}`;
+    const safe = Number.isFinite(count) && count > 0 ? count : 0;
+
+    return `${safe.toLocaleString()} ${word}${safe === 1 ? '' : 's'}`;
 }
 
 const TYPES = { import: 'Import', export: 'Export', copy: 'Copy' } as const;

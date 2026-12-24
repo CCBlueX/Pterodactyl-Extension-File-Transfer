@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Dialog, Input, Label } from '@pterodactyl/sdk';
 
 interface Props {
@@ -15,12 +15,19 @@ export default function WipeDialog({ open, serverName, folder, archive, pending,
     const [typed, setTyped] = useState('');
     const [wrong, setWrong] = useState(false);
 
+    useEffect(() => {
+        if (!open) {
+            setTyped('');
+            setWrong(false);
+        }
+    }, [open]);
+
     return (
         <Dialog.Confirm
             open={open}
             onClose={() => (setTyped(''), setWrong(false), onClose())}
             title={`Wipe ${folder} first?`}
-            confirm='Wipe and import'
+            confirm={archive && pending ? 'Creating archive...' : 'Wipe and import'}
             pending={pending}
             onConfirmed={() => (typed === serverName ? onConfirmed(typed) : setWrong(true))}
         >

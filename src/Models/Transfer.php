@@ -61,6 +61,27 @@ final class Transfer extends Model
 
     protected $hidden = ['credentials'];
 
+    protected $attributes = [
+        'source_server_id' => null,
+        'target_server_id' => null,
+        'remote' => null,
+        'credentials' => null,
+        'archive' => null,
+        'files_total' => 0,
+        'files_ok' => 0,
+        'files_failed' => 0,
+        'files_skipped' => 0,
+        'bytes_total' => 0,
+        'bytes_done' => 0,
+        'current_path' => null,
+        'error' => null,
+        'crashes' => 0,
+        'chain' => null,
+        'started_at' => null,
+        'heartbeat_at' => null,
+        'finished_at' => null,
+    ];
+
     protected function casts(): array
     {
         return [
@@ -69,6 +90,13 @@ final class Transfer extends Model
             'selection' => 'array',
             'options' => 'array',
             'cursor' => 'array',
+            'files_total' => 'integer',
+            'files_ok' => 'integer',
+            'files_failed' => 'integer',
+            'files_skipped' => 'integer',
+            'bytes_total' => 'integer',
+            'bytes_done' => 'integer',
+            'crashes' => 'integer',
             'started_at' => 'immutable_datetime',
             'heartbeat_at' => 'immutable_datetime',
             'finished_at' => 'immutable_datetime',
@@ -161,17 +189,20 @@ final class Transfer extends Model
             ],
             'archive' => $this->archive,
             'files' => [
-                'total' => $this->files_total,
-                'ok' => $this->files_ok,
-                'failed' => $this->files_failed,
-                'skipped' => $this->files_skipped,
+                'total' => max(0, (int) $this->files_total),
+                'ok' => max(0, (int) $this->files_ok),
+                'failed' => max(0, (int) $this->files_failed),
+                'skipped' => max(0, (int) $this->files_skipped),
             ],
-            'bytes' => ['total' => $this->bytes_total, 'done' => $this->bytes_done],
+            'bytes' => [
+                'total' => max(0, (int) $this->bytes_total),
+                'done' => max(0, (int) $this->bytes_done),
+            ],
             'current_path' => $this->current_path,
             'error' => $this->error,
             'user' => $this->user?->username,
             'elapsed' => $this->started_at ? max(0, $end->getTimestamp() - $this->started_at->getTimestamp()) : 0,
-            'created_at' => $this->created_at->toAtomString(),
+            'created_at' => ($this->created_at ?? CarbonImmutable::now())->toAtomString(),
             'finished_at' => $this->finished_at?->toAtomString(),
         ];
     }
